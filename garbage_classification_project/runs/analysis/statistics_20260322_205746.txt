@@ -1,0 +1,33 @@
+=== 垃圾分类数据集统计信息 ===
+生成时间: 2026-03-22 20:57:51
+数据集路径: C:\Users\shouc\PycharmProjects\garbage_classification_project\dataset\GARBAGE_CLASSIFICATION
+
+
+TRAIN 数据集:
+  总标注数: 51611
+  类别数: 6
+    BIODEGRADABLE: 31721 (61.46%)
+    CARDBOARD: 3386 (6.56%)
+    GLASS: 5429 (10.52%)
+    METAL: 3948 (7.65%)
+    PAPER: 2981 (5.78%)
+    PLASTIC: 4146 (8.03%)
+
+VALID 数据集:
+  总标注数: 18916
+  类别数: 6
+    BIODEGRADABLE: 13637 (72.09%)
+    CARDBOARD: 1292 (6.83%)
+    GLASS: 2380 (12.58%)
+    METAL: 1360 (7.19%)
+    PAPER: 33 (0.17%)
+    PLASTIC: 214 (1.13%)
+
+TEST 数据集:
+  总标注数: 3563
+  类别数: 5
+    BIODEGRADABLE: 49 (1.38%)
+    CARDBOARD: 20 (0.56%)
+    METAL: 533 (14.96%)
+    PAPER: 1376 (38.62%)
+    PLASTIC: 1585 (44.48%)

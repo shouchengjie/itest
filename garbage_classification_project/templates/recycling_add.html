@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">添加旧物</a>
+{% endblock %}
+
+{% block write %}
+    {% if current_user.has_role('User') %}
+    <li>
+        <a href="{{ url_for('recycling_add') }}" class="btn btn-simple btn-danger btn-icon remove">
+            <i class="glyphicon glyphicon-plus"></i> 添加旧物
+        </a>
+    </li>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">添加旧物</h4>
+                        <p class="category">填写旧物信息，等待回收员上门回收</p>
+                    </div>
+                    <div class="content">
+                        <form id="recyclingAddForm" class="recycling-form" method="post" enctype="multipart/form-data">
+                            <!-- 旧物名称 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">🏷️</i> 旧物名称
+                                </label>
+                                <input class="form-control"
+                                       id="recycling_name"
+                                       type="text"
+                                       name="name"
+                                       placeholder="请输入旧物名称"
+                                       required
+                                       minlength="2"
+                                       maxlength="50">
+                                <small class="text-muted">长度2-50个字符</small>
+                            </div>
+
+                            <!-- 旧物类别 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">📂</i> 旧物类别
+                                </label>
+                                <select id="recycling_category" class="form-control" name="classification" required>
+                                    <option value="" disabled selected>-- 请选择旧物类别 --</option>
+                                    <option value="电子产品">📱 电子产品</option>
+                                    <option value="家具家电">🛋️ 家具家电</option>
+                                    <option value="衣物鞋包">👔 衣物鞋包</option>
+                                    <option value="书籍文具">📚 书籍文具</option>
+                                    <option value="玩具乐器">🎮 玩具乐器</option>
+                                    <option value="其他">📦 其他</option>
+                                </select>
+                                <small class="text-muted">选择旧物所属的类别</small>
+                            </div>
+
+                            <!-- 旧物图片 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">📷</i> 旧物图片
+                                </label>
+                                <div class="image-upload-area" id="uploadArea">
+                                    <div class="preview-container" id="previewContainer" style="display: none;">
+                                        <img id="imagePreview" class="preview-image" alt="预览图片">
+                                        <button type="button" class="remove-image" onclick="removeImage()">✕</button>
+                                    </div>
+                                    <div class="upload-placeholder" id="uploadPlaceholder">
+                                        <div class="upload-icon">📸</div>
+                                        <p>点击或拖拽图片到此处</p>
+                                        <p class="upload-hint">支持 JPG、PNG 格式，最大 10MB</p>
+                                        <input type="file"
+                                               id="fileInput"
+                                               name="file"
+                                               class="file-input"
+                                               accept="image/jpeg, image/png, image/jpg"
+                                               required>
+                                        <button type="button" class="btn-upload" onclick="document.getElementById('fileInput').click()">
+                                            选择图片
+                                        </button>
+                                    </div>
+                                </div>
+                                <small class="text-muted">请上传清晰的旧物图片</small>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit" id="submitBtn">
+                                    提交回收申请
+                                </button>
+                                <a href="{{ url_for('recycling') }}" class="btn-cancel">
+                                    取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentFile = null;
+
+// 图片预览
+function previewImage(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const preview = document.getElementById('imagePreview');
+        preview.src = e.target.result;
+        document.getElementById('previewContainer').style.display = 'block';
+        document.getElementById('uploadPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+}
+
+// 移除图片
+function removeImage() {
+    document.getElementById('fileInput').value = '';
+    document.getElementById('previewContainer').style.display = 'none';
+    document.getElementById('uploadPlaceholder').style.display = 'block';
+    currentFile = null;
+}
+
+// 文件选择
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('fileInput');
+    const form = document.getElementById('recyclingAddForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const nameInput = document.getElementById('recycling_name');
+    const categorySelect = document.getElementById('recycling_category');
+
+    // 文件选择预览
+    fileInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            if (file.size > 10 * 1024 * 1024) {
+                alert('图片大小不能超过10MB');
+                this.value = '';
+                return;
+            }
+            if (!file.type.match('image/jpeg') && !file.type.match('image/png') && !file.type.match('image/jpg')) {
+                alert('请选择 JPG 或 PNG 格式的图片');
+                this.value = '';
+                return;
+            }
+            currentFile = file;
+            previewImage(file);
+        }
+    });
+
+    // 拖拽上传
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.match('image/')) {
+            if (file.size > 10 * 1024 * 1024) {
+                alert('图片大小不能超过10MB');
+                return;
+            }
+            fileInput.files = e.dataTransfer.files;
+            currentFile = file;
+            previewImage(file);
+        }
+    });
+
+    // 表单验证
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const name = nameInput.value.trim();
+        const category = categorySelect.value;
+        const file = fileInput.files[0];
+
+        if (!name) {
+            alert('请输入旧物名称');
+            nameInput.focus();
+            return;
+        }
+        if (name.length < 2 || name.length > 50) {
+            alert('旧物名称长度必须在2-50个字符之间');
+            nameInput.focus();
+            return;
+        }
+        if (!category) {
+            alert('请选择旧物类别');
+            categorySelect.focus();
+            return;
+        }
+        if (!file) {
+            alert('请上传旧物图片');
+            return;
+        }
+
+        submitBtn.innerHTML = '<span class="loading"></span> 提交中...';
+        submitBtn.disabled = true;
+
+        const formData = new FormData(form);
+        fetch('{{ url_for("recycling_add") }}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('提交成功！');
+                window.location.href = data.redirect;
+            } else {
+                alert(data.error || '提交失败，请重试');
+                submitBtn.innerHTML = '提交回收申请';
+                submitBtn.disabled = false;
+            }
+        })
+        .catch(error => {
+            alert('网络错误，请重试');
+            submitBtn.innerHTML = '提交回收申请';
+            submitBtn.disabled = false;
+        });
+    });
+});
+</script>
+{% endblock %}

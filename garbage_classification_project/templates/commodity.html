@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">🎁 积分商城</a>
+{% endblock %}
+
+{% block write %}
+    {% if current_user.has_role('Admin') or current_user.has_role('Root') %}
+    <li>
+        <a href="{{ url_for('commodity_add') }}" class="btn btn-simple btn-danger btn-icon remove">
+            <i class="glyphicon glyphicon-plus"></i> 添加商品
+        </a>
+    </li>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">✨ 积分商城</h4>
+                        <p class="category">使用积分兑换心仪商品</p>
+                    </div>
+                    <div class="content">
+                        <!-- 显示用户当前积分 -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="points-card">
+                                    <div class="points-icon">💰</div>
+                                    <div class="points-info">
+                                        <div class="points-label">当前积分</div>
+                                        <div class="points-value">{{ current_user.integral }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 商品列表 -->
+                        <div class="row">
+                            {% for commodity in commodities %}
+                            <div class="col-md-4">
+                                <div class="product-card">
+                                    <h4>{{ commodity.commodity }}</h4>
+                                    <p>库存: <span id="stock-{{ commodity.id }}">{{ commodity.number }}</span></p>
+                                    <p>积分: {{ commodity.integral }}</p>
+                                    <button class="exchange-btn"
+                                            data-id="{{ commodity.id }}"
+                                            data-name="{{ commodity.commodity }}"
+                                            data-stock="{{ commodity.number }}"
+                                            data-points="{{ commodity.integral }}">
+                                        立即兑换
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 兑换弹窗 -->
+<div id="customModal">
+    <div class="modal-overlay"></div>
+    <div class="modal-container">
+        <div class="modal-header">
+            <h4>确认兑换</h4>
+            <button class="modal-close" onclick="closeCustomModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>商品名称: <strong><span id="modalItemName"></span></strong></p>
+            <p>库存: <span id="modalStock"></span></p>
+            <p>单价: <span id="modalPoints"></span> 积分</p>
+
+            <div>
+                <label>兑换数量</label>
+                <input type="number" id="modalQuantity" value="1" min="1">
+            </div>
+
+            <div class="points-summary">
+                <p>总计积分: <strong><span id="modalTotal"></span></strong></p>
+                <p>你的积分: <strong>{{ current_user.integral }}</strong></p>
+            </div>
+
+            <div id="modalError" class="error-message"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeCustomModal()">取消</button>
+            <button class="btn-confirm" id="confirmExchangeBtn">确认兑换</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+// 全局变量
+let currentExchange = {
+    id: null,
+    name: '',
+    stock: 0,
+    points: 0
+};
+let userPoints = {{ current_user.integral }};
+
+// 打开弹窗
+function openCustomModal() {
+    document.getElementById('customModal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+}
+
+// 关闭弹窗
+function closeCustomModal() {
+    document.getElementById('customModal').style.display = 'none';
+    document.body.style.overflow = '';
+    document.getElementById('modalQuantity').value = 1;
+    document.getElementById('modalError').style.display = 'none';
+}
+
+// 更新总计
+function updateTotal() {
+    let qty = parseInt(document.getElementById('modalQuantity').value) || 1;
+    if (qty < 1) qty = 1;
+    if (qty > currentExchange.stock) qty = currentExchange.stock;
+    document.getElementById('modalQuantity').value = qty;
+    document.getElementById('modalTotal').textContent = (qty * currentExchange.points) + ' 积分';
+}
+
+// 显示错误
+function showModalError(msg) {
+    let errorDiv = document.getElementById('modalError');
+    errorDiv.textContent = msg;
+    errorDiv.style.display = 'block';
+    setTimeout(() => {
+        errorDiv.style.display = 'none';
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 为所有兑换按钮添加点击事件
+    document.querySelectorAll('.exchange-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            currentExchange.id = this.getAttribute('data-id');
+            currentExchange.name = this.getAttribute('data-name');
+            currentExchange.stock = parseInt(this.getAttribute('data-stock')) || 0;
+            currentExchange.points = parseInt(this.getAttribute('data-points')) || 0;
+
+            document.getElementById('modalItemName').textContent = currentExchange.name;
+            document.getElementById('modalStock').textContent = currentExchange.stock;
+            document.getElementById('modalPoints').textContent = currentExchange.points + ' 积分';
+            document.getElementById('modalQuantity').value = 1;
+            document.getElementById('modalTotal').textContent = currentExchange.points + ' 积分';
+
+            openCustomModal();
+        });
+    });
+
+    // 数量输入变化
+    document.getElementById('modalQuantity').addEventListener('input', updateTotal);
+
+    // 确认兑换
+    document.getElementById('confirmExchangeBtn').addEventListener('click', function() {
+        let qty = parseInt(document.getElementById('modalQuantity').value) || 1;
+        let total = qty * currentExchange.points;
+
+        if (qty > currentExchange.stock) {
+            showModalError('库存不足！当前库存: ' + currentExchange.stock);
+            return;
+        }
+        if (total > userPoints) {
+            showModalError('积分不足！你需要 ' + total + ' 积分，当前有 ' + userPoints + ' 积分');
+            return;
+        }
+
+        let btn = this;
+        btn.disabled = true;
+        btn.textContent = '处理中...';
+
+        fetch('{{ url_for("commodity_duihuan") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: currentExchange.id, quantity: qty })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                let stockElement = document.getElementById('stock-' + currentExchange.id);
+                if (stockElement) stockElement.textContent = data.new_commodity_number;
+                userPoints = data.user_integral;
+                closeCustomModal();
+                alert('兑换成功！消耗 ' + total + ' 积分');
+                location.reload();
+            } else {
+                showModalError(data.error || '兑换失败');
+                btn.disabled = false;
+                btn.textContent = '确认兑换';
+            }
+        })
+        .catch(error => {
+            showModalError('网络错误，请重试');
+            btn.disabled = false;
+            btn.textContent = '确认兑换';
+        });
+    });
+
+    // 点击遮罩层关闭
+    document.getElementById('customModal').addEventListener('click', function(e) {
+        if (e.target.classList.contains('modal-overlay')) closeCustomModal();
+    });
+});
+</script>
+{% endblock %}

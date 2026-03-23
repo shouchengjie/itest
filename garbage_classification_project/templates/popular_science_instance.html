@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">{{ popular_science.name }} - 科普介绍</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-10 col-md-offset-1">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">
+                            <i class="icon">📚</i>
+                            {{ popular_science.name }} 的科普介绍
+                        </h4>
+                        <p class="category">由 {{ popular_science.username }} 发布</p>
+                    </div>
+                    <div class="content">
+                        <!-- 垃圾信息卡片 -->
+                        <div class="info-card">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <span class="info-label">垃圾名称：</span>
+                                        <span class="info-value">{{ popular_science.name }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <span class="info-label">垃圾类别：</span>
+                                        <span class="info-value">
+                                            <span class="category-badge
+                                                {% if popular_science.classification == '可回收垃圾' %}badge-recyclable
+                                                {% elif popular_science.classification == '不可回收垃圾' %}badge-non-recyclable
+                                                {% elif popular_science.classification == '有害垃圾' %}badge-hazardous
+                                                {% elif popular_science.classification == '厨余垃圾' %}badge-kitchen
+                                                {% endif %}">
+                                                {{ popular_science.classification }}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 科普内容区域 -->
+                        <div class="content-card">
+                            <h5 class="content-title">
+                                <i class="icon">📝</i> 详细介绍
+                            </h5>
+                            <div class="content-body">
+                                {% if popular_science.introduction %}
+                                    <p class="science-content">{{ popular_science.introduction }}</p>
+                                {% else %}
+                                    <p class="text-muted">暂无详细介绍</p>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- 相关提示 -->
+                        <div class="tips-card">
+                            <h5 class="tips-title">
+                                <i class="icon">💡</i> 分类小贴士
+                            </h5>
+                            <div class="tips-body">
+                                {% if popular_science.classification == '可回收垃圾' %}
+                                    <p>♻️ 可回收垃圾主要包括：废纸、塑料、玻璃、金属和布料等。这些垃圾经过回收处理可以重新变成资源。</p>
+                                {% elif popular_science.classification == '不可回收垃圾' %}
+                                    <p>🗑️ 不可回收垃圾主要包括：卫生纸、餐巾纸、陶瓷器皿等。这类垃圾通常进行填埋或焚烧处理。</p>
+                                {% elif popular_science.classification == '有害垃圾' %}
+                                    <p>⚠️ 有害垃圾主要包括：废电池、废灯管、过期药品等。这类垃圾需要特殊安全处理，请务必单独投放。</p>
+                                {% elif popular_science.classification == '厨余垃圾' %}
+                                    <p>🍚 厨余垃圾主要包括：剩菜剩饭、果皮、蛋壳等。这类垃圾可以经过生物技术处理制成肥料。</p>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="action-buttons">
+                            <a href="{{ url_for('popular_science') }}" class="btn btn-default">
+                                <i class="glyphicon glyphicon-arrow-left"></i> 返回列表
+                            </a>
+                            {% if current_user.has_role('Root') or current_user.has_role('Admin') %}
+                                <a href="{{ url_for('popular_science_change', id=popular_science.id) }}"
+                                   class="btn btn-warning">
+                                    <i class="glyphicon glyphicon-edit"></i> 编辑
+                                </a>
+                                <form method="post"
+                                      action="{{ url_for('popular_science_del', id=popular_science.id) }}"
+                                      style="display: inline-block;"
+                                      onsubmit="return confirmDelete('{{ popular_science.name }}');">
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="glyphicon glyphicon-trash"></i> 删除
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(scienceName) {
+    return confirm(`确定要删除科普知识 "${scienceName}" 吗？`);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 添加复制功能
+    const content = document.querySelector('.science-content');
+    if (content) {
+        content.addEventListener('dblclick', function() {
+            const range = document.createRange();
+            range.selectNode(this);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+
+            try {
+                document.execCommand('copy');
+                showCopyMessage();
+            } catch(err) {
+                console.log('复制失败');
+            }
+
+            window.getSelection().removeAllRanges();
+        });
+    }
+});
+
+function showCopyMessage() {
+    const message = document.createElement('div');
+    message.className = 'copy-message';
+    message.textContent = '内容已复制到剪贴板';
+    message.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        z-index: 9999;
+        animation: slideIn 0.3s;
+    `;
+
+    document.body.appendChild(message);
+
+    setTimeout(() => {
+        message.remove();
+    }, 2000);
+}
+</script>
+{% endblock %}

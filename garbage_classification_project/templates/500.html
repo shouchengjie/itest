@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">服务器错误</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card error-card">
+                    <div class="header text-center">
+                        <div class="error-icon pulse">💥</div>
+                        <h1 class="error-code">500</h1>
+                        <h4 class="error-title">服务器内部错误</h4>
+                        <p class="error-message">{{ error|default('抱歉，服务器发生错误，请稍后再试') }}</p>
+                    </div>
+                    <div class="content text-center">
+                        <div class="error-actions">
+                            <a href="{{ url_for('index') }}" class="btn btn-info btn-fill">
+                                <i class="glyphicon glyphicon-home"></i> 返回首页
+                            </a>
+                            <a href="javascript:location.reload()" class="btn btn-default btn-fill">
+                                <i class="glyphicon glyphicon-refresh"></i> 刷新重试
+                            </a>
+                        </div>
+                        <div class="error-tips">
+                            <h5>可能原因：</h5>
+                            <ul>
+                                <li>服务器临时过载</li>
+                                <li>程序出现异常</li>
+                                <li>数据库连接失败</li>
+                                <li>模型文件加载错误</li>
+                            </ul>
+                        </div>
+                        <div class="suggestion">
+                            <p>🔧 建议您：</p>
+                            <p class="suggestion-text">稍后刷新重试，或联系管理员报告此问题</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">识别结果</a>
+{% endblock %}
+
+{% block write %}
+    <li>
+        <a href="{{ url_for('disposal_trash') }}?linshi_id={{ linshi_id }}" class="btn btn-simple btn-success btn-icon like">
+            继续投放
+        </a>
+    </li>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">垃圾识别结果</h4>
+                        <p class="category">YOLOv11 6类垃圾识别</p>
+                    </div>
+                    <div class="content">
+                        <!-- 识别图片 -->
+                        <div class="row">
+                            <div class="col-md-8 col-md-offset-2">
+                                <div class="image-container">
+                                    <img src="{{ image_path }}" alt="识别结果" id="resultImage">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 识别详情 -->
+                        <div class="result-details">
+                            <h5 class="section-title">识别详情</h5>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        义
+                                            <th>序号</th>
+                                            <th>垃圾名称</th>
+                                            <th>数量</th>
+                                        </thead>
+                                    <tbody>
+                                        {% for i in range(cls|length) %}
+                                        <tr>
+                                            <td>{{ i + 1 }}</td>
+                                            <td>
+                                                <span class="badge
+                                                    {% if cls[i] == '可降解' %}badge-biodegradable
+                                                    {% elif cls[i] == '纸板' %}badge-cardboard
+                                                    {% elif cls[i] == '玻璃' %}badge-glass
+                                                    {% elif cls[i] == '金属' %}badge-metal
+                                                    {% elif cls[i] == '纸张' %}badge-paper
+                                                    {% elif cls[i] == '塑料' %}badge-plastic
+                                                    {% else %}badge-secondary{% endif %}">
+                                                    {{ cls[i] }}
+                                                </span>
+                                            </td>
+                                            <td>{{ cls_num[i] }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 分类统计 -->
+                        <div class="statistics">
+                            <h5 class="section-title">分类统计</h5>
+                            <div class="row">
+                                {% set categories = {'可降解': 0, '纸板': 0, '玻璃': 0, '金属': 0, '纸张': 0, '塑料': 0} %}
+                                {% for i in range(cls|length) %}
+                                    {% set _ = categories.update({cls[i]: categories[cls[i]] + cls_num[i]}) %}
+                                {% endfor %}
+
+                                {% for key, value in categories.items() %}
+                                    {% if value > 0 %}
+                                    <div class="col-md-2 col-sm-4">
+                                        <div class="stat-card
+                                            {% if key == '可降解' %}stat-biodegradable
+                                            {% elif key == '纸板' %}stat-cardboard
+                                            {% elif key == '玻璃' %}stat-glass
+                                            {% elif key == '金属' %}stat-metal
+                                            {% elif key == '纸张' %}stat-paper
+                                            {% elif key == '塑料' %}stat-plastic
+                                            {% endif %}">
+                                            <div class="stat-icon">
+                                                {% if key == '可降解' %}🍂
+                                                {% elif key == '纸板' %}📦
+                                                {% elif key == '玻璃' %}🥃
+                                                {% elif key == '金属' %}🔩
+                                                {% elif key == '纸张' %}📄
+                                                {% elif key == '塑料' %}🧴
+                                                {% endif %}
+                                            </div>
+                                            <div class="stat-content">
+                                                <div class="stat-label">{{ key }}</div>
+                                                <div class="stat-value">{{ value }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- 总统计 -->
+                        <div class="total-statistics">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="total-card">
+                                        <span class="total-label">总垃圾数量</span>
+                                        <span class="total-value">{{ cls|length }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="total-card">
+                                        <span class="total-label">预计获得积分</span>
+                                        <span class="total-value">{{ cls|length * 10 }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="action-buttons">
+                            <a href="{{ url_for('Trash_detect') }}" class="btn btn-warning btn-fill">
+                                <i class="glyphicon glyphicon-camera"></i> 重新识别
+                            </a>
+                            <a href="{{ url_for('disposal_trash') }}?linshi_id={{ linshi_id }}" class="btn btn-success btn-fill">
+                                <i class="glyphicon glyphicon-trash"></i> 前往投放
+                            </a>
+                        </div>
+
+                        <!-- 隐藏的表单数据 -->
+                        <form id="resultForm" method="post" action="{{ url_for('disposal_trash') }}" style="display: none;">
+                            <input type="hidden" name="linshi_id" value="{{ linshi_id }}">
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const resultImage = document.getElementById('resultImage');
+
+    // 图片加载错误处理
+    resultImage.addEventListener('error', function() {
+        this.src = '/static/image/error.png';
+        this.alt = '图片加载失败';
+    });
+
+    // 添加打印功能
+    const printBtn = document.createElement('button');
+    printBtn.className = 'btn btn-default btn-fill';
+    printBtn.innerHTML = '<i class="glyphicon glyphicon-print"></i> 打印结果';
+    printBtn.onclick = function() {
+        window.print();
+    };
+
+    const actionButtons = document.querySelector('.action-buttons');
+    if (actionButtons) {
+        actionButtons.appendChild(printBtn);
+    }
+
+    // 统计数据动画
+    const statCards = document.querySelectorAll('.stat-card');
+    statCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, 100 * index);
+    });
+});
+</script>
+{% endblock %}

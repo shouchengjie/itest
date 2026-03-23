@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>智慧垃圾管理系统</title>
+    
+    <!-- CSS 文件 -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static',filename='amaze.css') }}" rel="stylesheet" >
+    <link href="{{ url_for('static',filename='css/style.css') }}" rel="stylesheet" >
+
+    <style>
+        /* 你的其他样式代码保持不变 */
+    </style>
+
+    <!-- 先加载 jQuery -->
+    <script type="text/javascript" src="{{ url_for('static',filename='jquery-3.1.1.min.js') }}"></script>
+
+    <!-- 再加载 Bootstrap JS -->
+    <script src="{{ url_for('static', filename='bootstrap.min.js') }}"></script>
+
+    <!-- 检查 Bootstrap 是否加载成功 -->
+    <script>
+        (function() {
+            if (typeof jQuery === 'undefined') {
+                console.error('❌ jQuery 加载失败！');
+                return;
+            }
+
+            console.log('✅ jQuery 加载成功，版本:', jQuery.fn.jquery);
+
+            if (typeof $.fn.modal === 'undefined') {
+                console.warn('⚠️ 本地 Bootstrap 加载失败，尝试从 CDN 加载...');
+                var script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/js/bootstrap.min.js';
+                script.onload = function() {
+                    console.log('✅ CDN Bootstrap 加载成功');
+                };
+                document.head.appendChild(script);
+            } else {
+                console.log('✅ Bootstrap 加载成功');
+            }
+        })();
+    </script>
+
+    <!-- 其他 JS -->
+    <script type="text/javascript" src="{{ url_for('static',filename='Chart.js') }}"></script>
+</head>
+<body>
+    <!-- Flash消息提示 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block body %}
+    <div class="wrapper" style="height: auto">
+        <!-- 侧边栏 -->
+        <div class="sidebar" data-background-color="brown" data-active-color="danger">
+            <div class="logo" style="height: auto">
+                {% if current_user.is_authenticated %}
+                    <a href="#" class="simple-text">智慧垃圾管理系统</a>
+                    <div class="text-center" style="color: white; padding: 10px;">
+                        <span class="glyphicon glyphicon-user"></span> {{ current_user.username }}
+                        <br>
+                        <small>积分: {{ current_user.integral }}</small>
+                    </div>
+                {% else %}
+                    <a href="#" class="simple-text">智慧垃圾管理系统</a>
+                {% endif %}
+            </div>
+
+            <!-- 导航菜单 -->
+            <div class="sidebar-wrapper" style="height: calc(100vh - 125px);">
+                <ul class="nav">
+                    <li {% if request.endpoint =='index' %}class="active"{% endif %}>
+                        <a href="{{ url_for('index') }}">
+                            <i class="ti-panel">🏠</i>
+                            <p>首页</p>
+                        </a>
+                    </li>
+
+                    {% if current_user.is_authenticated %}
+                        <li {% if request.endpoint =='Trash_detect' %}class="active"{% endif %}>
+                            <a href="{{ url_for('Trash_detect') }}">
+                                <i class="ti-widget">🔍</i>
+                                <p>垃圾识别</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='disposal_trash' %}class="active"{% endif %}>
+                            <a href="{{ url_for('disposal_trash') }}">
+                                <i class="ti-widget">🗑️</i>
+                                <p>垃圾投放</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='commodity' %}class="active"{% endif %}>
+                            <a href="{{ url_for('commodity') }}">
+                                <i class="ti-widget">💰</i>
+                                <p>积分商城</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='popular_science' %}class="active"{% endif %}>
+                            <a href="{{ url_for('popular_science') }}">
+                                <i class="ti-widget">📚</i>
+                                <p>垃圾科普</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='recycling' %}class="active"{% endif %}>
+                            <a href="{{ url_for('recycling') }}">
+                                <i class="ti-widget">♻️</i>
+                                <p>旧物回收</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='community' %}class="active"{% endif %}>
+                            <a href="{{ url_for('community') }}">
+                                <i class="ti-widget">🏘️</i>
+                                <p>社区</p>
+                            </a>
+                        </li>
+
+                        {% if current_user.has_role('Root') %}
+                        <li {% if request.endpoint =='user_role' %}class="active"{% endif %}>
+                            <a href="{{ url_for('user_role') }}">
+                                <i class="ti-widget">👥</i>
+                                <p>权限管理</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='blacklist' %}class="active"{% endif %}>
+                            <a href="{{ url_for('blacklist') }}">
+                                <i class="ti-widget">🚫</i>
+                                <p>不文明管理</p>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                    {% else %}
+                        <li {% if request.endpoint =='login' %}class="active"{% endif %}>
+                            <a href="{{ url_for('login') }}">
+                                <i class="ti-widget">🔑</i>
+                                <p>登录</p>
+                            </a>
+                        </li>
+                        <li {% if request.endpoint =='logging' %}class="active"{% endif %}>
+                            <a href="{{ url_for('logging') }}">
+                                <i class="ti-widget">📝</i>
+                                <p>注册</p>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 主面板 -->
+        <div class="main-panel">
+            <nav class="navbar navbar-default">
+                <div class="container-fluid">
+                    <div class="navbar-header">
+                        {% block title %}
+                        <a class="navbar-brand" href="#">智慧垃圾管理系统</a>
+                        {% endblock %}
+                    </div>
+
+                    {% if current_user.is_authenticated %}
+                    <div class="collapse navbar-collapse">
+                        <ul class="nav navbar-nav navbar-right">
+                            <li>
+                                <a href="#" class="btn btn-simple btn-info btn-icon like">
+                                    <span id="user_integral">积分: {{ current_user.integral }}</span>
+                                </a>
+                            </li>
+                            {% block write %}{% endblock %}
+                            <li>
+                                <a href="{{ url_for('logout') }}" class="btn btn-simple btn-info btn-icon like">
+                                    登出
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+            </nav>
+
+            <!-- 内容区域 -->
+            {% block div %}
+            <div class="content" style="min-height: calc(100vh - 183px);">
+            {% endblock %}
+                <div class="container-fluid">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+
+            <!-- 页脚 -->
+            <footer class="footer">
+                <div class="container-fluid">
+                    <p class="copyright pull-right">
+                        &copy; {{ now.year }}
+                        <a href="/">智慧垃圾管理系统</a>
+                    </p>
+                </div>
+            </footer>
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block login %}{% endblock %}
+
+    <!-- 自动关闭提醒消息 -->
+    <script>
+        $(document).ready(function() {
+            setTimeout(function() {
+                $(".alert").fadeOut("slow");
+            }, 3000);
+        });
+    </script>
+    
+    <!-- 页面特定脚本 -->
+    {% block script %}{% endblock %}
+</body>
+</html>

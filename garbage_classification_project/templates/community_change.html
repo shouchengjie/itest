@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">修改 {{ community.community }} 垃圾容量</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">修改社区垃圾容量</h4>
+                        <p class="category">社区：{{ community.community }}</p>
+                    </div>
+                    <div class="content">
+                        <form id="communityEditForm" class="community-edit-form" method="post">
+                            <!-- 社区名称（只读显示） -->
+                            <div class="form-group">
+                                <label class="control-label">社区名称</label>
+                                <p class="form-control-static">{{ community.community }}</p>
+                            </div>
+
+                            <!-- 当前容量状态 -->
+                            <div class="form-group">
+                                <label class="control-label">当前容量</label>
+                                <div class="current-capacity">
+                                    <div class="capacity-item">
+                                        <span class="capacity-label biodegradable-text">🍂 可降解</span>
+                                        <span class="capacity-value">{{ community.biodegradable_trash }}/{{ community.biodegradable_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar biodegradable-bg"
+                                                 style="width: {{ (community.biodegradable_trash / community.biodegradable_original * 100) if community.biodegradable_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="capacity-item">
+                                        <span class="capacity-label cardboard-text">📦 纸板</span>
+                                        <span class="capacity-value">{{ community.cardboard_trash }}/{{ community.cardboard_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar cardboard-bg"
+                                                 style="width: {{ (community.cardboard_trash / community.cardboard_original * 100) if community.cardboard_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="capacity-item">
+                                        <span class="capacity-label glass-text">🥃 玻璃</span>
+                                        <span class="capacity-value">{{ community.glass_trash }}/{{ community.glass_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar glass-bg"
+                                                 style="width: {{ (community.glass_trash / community.glass_original * 100) if community.glass_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="capacity-item">
+                                        <span class="capacity-label metal-text">🔩 金属</span>
+                                        <span class="capacity-value">{{ community.metal_trash }}/{{ community.metal_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar metal-bg"
+                                                 style="width: {{ (community.metal_trash / community.metal_original * 100) if community.metal_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="capacity-item">
+                                        <span class="capacity-label paper-text">📄 纸张</span>
+                                        <span class="capacity-value">{{ community.paper_trash }}/{{ community.paper_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar paper-bg"
+                                                 style="width: {{ (community.paper_trash / community.paper_original * 100) if community.paper_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="capacity-item">
+                                        <span class="capacity-label plastic-text">🧴 塑料</span>
+                                        <span class="capacity-value">{{ community.plastic_trash }}/{{ community.plastic_original }}</span>
+                                        <div class="capacity-progress">
+                                            <div class="progress-bar plastic-bg"
+                                                 style="width: {{ (community.plastic_trash / community.plastic_original * 100) if community.plastic_original > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 可降解垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon biodegradable-icon">🍂</span>
+                                    可降解垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_biodegradable"
+                                           type="number"
+                                           name="biodegradable_trash"
+                                           value="{{ community.biodegradable_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.biodegradable_original }} 件</small>
+                            </div>
+
+                            <!-- 纸板垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon cardboard-icon">📦</span>
+                                    纸板垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_cardboard"
+                                           type="number"
+                                           name="cardboard_trash"
+                                           value="{{ community.cardboard_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.cardboard_original }} 件</small>
+                            </div>
+
+                            <!-- 玻璃垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon glass-icon">🥃</span>
+                                    玻璃垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_glass"
+                                           type="number"
+                                           name="glass_trash"
+                                           value="{{ community.glass_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.glass_original }} 件</small>
+                            </div>
+
+                            <!-- 金属垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon metal-icon">🔩</span>
+                                    金属垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_metal"
+                                           type="number"
+                                           name="metal_trash"
+                                           value="{{ community.metal_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.metal_original }} 件</small>
+                            </div>
+
+                            <!-- 纸张垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon paper-icon">📄</span>
+                                    纸张垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_paper"
+                                           type="number"
+                                           name="paper_trash"
+                                           value="{{ community.paper_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.paper_original }} 件</small>
+                            </div>
+
+                            <!-- 塑料垃圾容量 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <span class="label-icon plastic-icon">🧴</span>
+                                    塑料垃圾容量
+                                </label>
+                                <div class="input-group">
+                                    <input class="form-control"
+                                           id="edit_plastic"
+                                           type="number"
+                                           name="plastic_trash"
+                                           value="{{ community.plastic_original }}"
+                                           min="1"
+                                           max="10000"
+                                           required>
+                                    <span class="input-group-addon">件</span>
+                                </div>
+                                <small class="text-muted">原始容量：{{ community.plastic_original }} 件</small>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit" id="submitBtn">
+                                    保存修改
+                                </button>
+                                <a href="{{ url_for('community') }}" class="btn-cancel">
+                                    取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('communityEditForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // 获取所有输入框
+    const biodegradableInput = document.getElementById('edit_biodegradable');
+    const cardboardInput = document.getElementById('edit_cardboard');
+    const glassInput = document.getElementById('edit_glass');
+    const metalInput = document.getElementById('edit_metal');
+    const paperInput = document.getElementById('edit_paper');
+    const plasticInput = document.getElementById('edit_plastic');
+
+    // 原始值
+    const originalValues = {
+        biodegradable: {{ community.biodegradable_original }},
+        cardboard: {{ community.cardboard_original }},
+        glass: {{ community.glass_original }},
+        metal: {{ community.metal_original }},
+        paper: {{ community.paper_original }},
+        plastic: {{ community.plastic_original }}
+    };
+
+    // 验证输入
+    function validateInputs() {
+        const biodegradable = parseInt(biodegradableInput.value);
+        const cardboard = parseInt(cardboardInput.value);
+        const glass = parseInt(glassInput.value);
+        const metal = parseInt(metalInput.value);
+        const paper = parseInt(paperInput.value);
+        const plastic = parseInt(plasticInput.value);
+
+        let isValid = true;
+        let errorMessage = '';
+
+        const fields = [
+            { name: '可降解垃圾', value: biodegradable },
+            { name: '纸板垃圾', value: cardboard },
+            { name: '玻璃垃圾', value: glass },
+            { name: '金属垃圾', value: metal },
+            { name: '纸张垃圾', value: paper },
+            { name: '塑料垃圾', value: plastic }
+        ];
+
+        for (const field of fields) {
+            if (isNaN(field.value) || field.value < 1 || field.value > 10000) {
+                errorMessage += `${field.name}数量必须在1-10000之间\n`;
+                isValid = false;
+            }
+        }
+
+        return { isValid, errorMessage };
+    }
+
+    // 检查是否有修改
+    function hasChanges() {
+        return (
+            parseInt(biodegradableInput.value) !== originalValues.biodegradable ||
+            parseInt(cardboardInput.value) !== originalValues.cardboard ||
+            parseInt(glassInput.value) !== originalValues.glass ||
+            parseInt(metalInput.value) !== originalValues.metal ||
+            parseInt(paperInput.value) !== originalValues.paper ||
+            parseInt(plasticInput.value) !== originalValues.plastic
+        );
+    }
+
+    // 输入限制和样式
+    function setupInputValidation(input) {
+        input.addEventListener('input', function() {
+            let value = parseInt(this.value);
+            if (isNaN(value) || value < 1) {
+                this.value = 1;
+                this.classList.add('invalid');
+                this.classList.remove('valid');
+            } else if (value > 10000) {
+                this.value = 10000;
+                this.classList.add('invalid');
+                this.classList.remove('valid');
+            } else {
+                this.classList.add('valid');
+                this.classList.remove('invalid');
+            }
+        });
+
+        input.addEventListener('blur', function() {
+            let value = parseInt(this.value);
+            if (isNaN(value) || value < 1) {
+                this.value = 1;
+            } else if (value > 10000) {
+                this.value = 10000;
+            }
+        });
+    }
+
+    const inputs = [biodegradableInput, cardboardInput, glassInput, metalInput, paperInput, plasticInput];
+    inputs.forEach(setupInputValidation);
+
+    // 表单提交
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const validation = validateInputs();
+
+        if (!validation.isValid) {
+            alert(validation.errorMessage);
+            return;
+        }
+
+        if (!hasChanges()) {
+            if (!confirm('没有检测到任何修改，确定要提交吗？')) {
+                return;
+            }
+        }
+
+        if (confirm('确定要保存这些修改吗？\n注意：修改容量将重置当前使用量。')) {
+            submitBtn.innerHTML = '<span class="loading"></span> 保存中...';
+            submitBtn.disabled = true;
+            this.submit();
+        }
+    });
+
+    // 离开页面警告
+    let formChanged = false;
+    inputs.forEach(input => {
+        input.addEventListener('change', function() {
+            formChanged = true;
+        });
+    });
+
+    window.addEventListener('beforeunload', function(e) {
+        if (formChanged && hasChanges()) {
+            e.preventDefault();
+            e.returnValue = '您有未保存的修改，确定要离开吗？';
+        }
+    });
+});
+</script>
+{% endblock %}

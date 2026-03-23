@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">文件过大</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card error-card">
+                    <div class="header text-center">
+                        <div class="error-icon shake">📁</div>
+                        <h1 class="error-code">413</h1>
+                        <h4 class="error-title">文件过大</h4>
+                        <p class="error-message">{{ error|default('上传的文件超过了最大限制') }}</p>
+                    </div>
+                    <div class="content text-center">
+                        <div class="error-actions">
+                            <a href="javascript:history.back()" class="btn btn-info btn-fill">
+                                <i class="glyphicon glyphicon-arrow-left"></i> 返回重试
+                            </a>
+                            <a href="{{ url_for('index') }}" class="btn btn-default btn-fill">
+                                <i class="glyphicon glyphicon-home"></i> 返回首页
+                            </a>
+                        </div>
+                        <div class="error-tips">
+                            <h5>常见原因：</h5>
+                            <ul>
+                                <li>上传的图片超过10MB</li>
+                                <li>图片分辨率过高</li>
+                                <li>选择了非图片格式的文件</li>
+                            </ul>
+                        </div>
+                        <div class="suggestion">
+                            <p>💡 建议您：</p>
+                            <p class="suggestion-text">压缩图片后再上传，或选择小于10MB的图片</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

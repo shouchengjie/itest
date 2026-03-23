@@ -1,0 +1,26 @@
+# Flask核心
+Flask==2.2.5
+Flask-WTF==1.1.0
+Flask-SQLAlchemy==3.0.5
+Flask-Login==0.6.2
+Flask-CORS==4.0.0
+Flask-Security==5.5.2
+
+# YOLOv11 和深度学习
+ultralytics>=8.3.0
+torch>=2.0.0
+torchvision>=0.15.0
+
+# 图像处理
+opencv-python>=4.8.0
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# 数据库
+SQLAlchemy>=2.0.0
+
+# 工具
+python-dotenv==1.0.0
+requests==2.31.0
+pandas>=2.0.0
+pyyaml>=6.0

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">垃圾管理系统</a>
+{% endblock %}
+
+{% block write %}
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="welcome-container">
+                    {% if current_user.is_authenticated %}
+                        <h1 class="welcome-title">欢迎回来，{{ current_user.username }}！</h1>
+                        <h2 class="welcome-subtitle">智慧垃圾管理系统</h2>
+                        <p class="welcome-description">基于YOLOv11深度学习模型，实现6类垃圾智能识别与分类</p>
+                        <div class="welcome-buttons">
+                            <a href="{{ url_for('Trash_detect') }}" class="btn btn-primary btn-lg">
+                                <i class="glyphicon glyphicon-camera"></i> 开始识别
+                            </a>
+                            <a href="{{ url_for('commodity') }}" class="btn btn-success btn-lg">
+                                <i class="glyphicon glyphicon-gift"></i> 积分商城
+                            </a>
+                        </div>
+                    {% else %}
+                        <h1 class="welcome-title">欢迎使用智慧垃圾管理系统</h1>
+                        <h2 class="welcome-subtitle">基于YOLOv11的6类垃圾分类识别</h2>
+                        <p class="welcome-description">支持识别：可降解、纸板、玻璃、金属、纸张、塑料</p>
+                        <div class="welcome-buttons">
+                            <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+                                <i class="glyphicon glyphicon-log-in"></i> 登录
+                            </a>
+                            <a href="{{ url_for('logging') }}" class="btn btn-success btn-lg">
+                                <i class="glyphicon glyphicon-user"></i> 注册
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 首页样式 */
+.welcome-container {
+    text-align: center;
+    padding: 60px 20px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 20px;
+    margin: 40px 0;
+}
+
+.welcome-title {
+    font-size: 48px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 20px;
+    font-family: cursive;
+}
+
+.welcome-subtitle {
+    font-size: 24px;
+    color: #667eea;
+    margin-bottom: 15px;
+}
+
+.welcome-description {
+    font-size: 16px;
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.welcome-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.btn-lg {
+    padding: 12px 30px;
+    font-size: 18px;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+
+.btn-lg:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: white;
+    border: none;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .welcome-title {
+        font-size: 28px;
+    }
+
+    .welcome-subtitle {
+        font-size: 18px;
+    }
+
+    .welcome-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .btn-lg {
+        width: 200px;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,430 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">🏘️ 社区管理</a>
+{% endblock %}
+
+{% block write %}
+    {% if current_user.has_role('Admin') or current_user.has_role('Root') %}
+    <li>
+        <a href="{{ url_for('community_add') }}" class="btn btn-simple btn-danger btn-icon remove">
+            <i class="glyphicon glyphicon-plus"></i> 添加社区
+        </a>
+    </li>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">
+                            <i class="glyphicon glyphicon-stats"></i>
+                            社区垃圾容量管理
+                        </h4>
+                        <p class="category">
+                            {% if current_user.has_role('Admin') or current_user.has_role('Root') %}
+                                管理各社区的6类垃圾容量，实时监控投放情况
+                            {% else %}
+                                查看各社区的6类垃圾容量和剩余空间
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="content">
+                        {% if communities and communities|length > 0 %}
+
+                            <!-- 管理员视图 -->
+                            {% if current_user.has_role('Admin') or current_user.has_role('Root') %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover admin-table">
+                                        <thead>
+                                            么
+                                                <th>社区名称</th>
+                                                <th><span class="icon-label">🍂 可降解</span></th>
+                                                <th><span class="icon-label">📦 纸板</span></th>
+                                                <th><span class="icon-label">🥃 玻璃</span></th>
+                                                <th><span class="icon-label">🔩 金属</span></th>
+                                                <th><span class="icon-label">📄 纸张</span></th>
+                                                <th><span class="icon-label">🧴 塑料</span></th>
+                                                <th>操作</th>
+                                            </thead>
+                                        <tbody>
+                                            {% for c in communities %}
+                                            <tr id="community-row-{{ c.id }}" class="admin-row">
+                                                <td class="community-name">
+                                                    <span class="community-name-text" id="name-text-{{ c.id }}">{{ c.community }}</span>
+                                                    <button class="btn-edit-name" onclick="editCommunityName({{ c.id }})" title="修改名称">
+                                                        <i class="glyphicon glyphicon-pencil"></i>
+                                                    </button>
+                                                </td>
+
+                                                <!-- 可降解 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon biodegradable-icon">🍂</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.biodegradable_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.biodegradable_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar biodegradable-bar" style="width: {{ (c.biodegradable_trash / c.biodegradable_original * 100) if c.biodegradable_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- 纸板 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon cardboard-icon">📦</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.cardboard_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.cardboard_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar cardboard-bar" style="width: {{ (c.cardboard_trash / c.cardboard_original * 100) if c.cardboard_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- 玻璃 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon glass-icon">🥃</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.glass_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.glass_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar glass-bar" style="width: {{ (c.glass_trash / c.glass_original * 100) if c.glass_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- 金属 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon metal-icon">🔩</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.metal_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.metal_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar metal-bar" style="width: {{ (c.metal_trash / c.metal_original * 100) if c.metal_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- 纸张 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon paper-icon">📄</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.paper_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.paper_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar paper-bar" style="width: {{ (c.paper_trash / c.paper_original * 100) if c.paper_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <!-- 塑料 -->
+                                                <td>
+                                                    <div class="capacity-cell">
+                                                        <span class="capacity-icon plastic-icon">🧴</span>
+                                                        <div class="capacity-details">
+                                                            <div class="capacity-info">
+                                                                <span class="capacity-current">{{ c.plastic_trash }}</span>
+                                                                <span class="capacity-divider">/</span>
+                                                                <span class="capacity-total">{{ c.plastic_original }}</span>
+                                                            </div>
+                                                            <div class="capacity-progress">
+                                                                <div class="progress-bar plastic-bar" style="width: {{ (c.plastic_trash / c.plastic_original * 100) if c.plastic_original > 0 else 0 }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                <td class="action-buttons">
+                                                    <a href="{{ url_for('community_change', id=c.id) }}" class="btn-edit">
+                                                        <i class="glyphicon glyphicon-edit"></i> 修改容量
+                                                    </a>
+                                                    <form method="post" action="{{ url_for('community_recover', id=c.id) }}" style="display: inline-block;" onsubmit="return confirm('确定要回收 {{ c.community }} 的垃圾吗？');">
+                                                        <button type="submit" class="btn-recycle">
+                                                            <i class="glyphicon glyphicon-refresh"></i> 回收
+                                                        </button>
+                                                    </form>
+                                                    <form method="post" action="{{ url_for('community_delete', id=c.id) }}" style="display: inline-block;" onsubmit="return confirmDelete('{{ c.community }}');">
+                                                        <button type="submit" class="btn-delete">
+                                                            <i class="glyphicon glyphicon-trash"></i> 删除
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            <!-- 普通用户视图 -->
+                            {% else %}
+                                <div class="community-list">
+                                    {% for c in communities %}
+                                    <div class="community-row-card" id="community-card-{{ c.id }}">
+                                        <div class="community-row-header">
+                                            <h4 class="community-row-title">{{ c.community }}</h4>
+                                        </div>
+                                        <div class="community-row-body">
+                                            <!-- 可降解 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon biodegradable-icon">🍂</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.biodegradable_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.biodegradable_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar biodegradable-bar" style="width: {{ (c.biodegradable_trash / c.biodegradable_original * 100) if c.biodegradable_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- 纸板 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon cardboard-icon">📦</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.cardboard_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.cardboard_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar cardboard-bar" style="width: {{ (c.cardboard_trash / c.cardboard_original * 100) if c.cardboard_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- 玻璃 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon glass-icon">🥃</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.glass_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.glass_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar glass-bar" style="width: {{ (c.glass_trash / c.glass_original * 100) if c.glass_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- 金属 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon metal-icon">🔩</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.metal_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.metal_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar metal-bar" style="width: {{ (c.metal_trash / c.metal_original * 100) if c.metal_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- 纸张 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon paper-icon">📄</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.paper_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.paper_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar paper-bar" style="width: {{ (c.paper_trash / c.paper_original * 100) if c.paper_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!-- 塑料 -->
+                                            <div class="capacity-row-item">
+                                                <span class="capacity-row-icon plastic-icon">🧴</span>
+                                                <div class="capacity-row-content">
+                                                    <div class="capacity-row-numbers">
+                                                        <span class="current">{{ c.plastic_trash }}</span>
+                                                        <span class="divider">/</span>
+                                                        <span class="total">{{ c.plastic_original }}</span>
+                                                    </div>
+                                                    <div class="capacity-row-progress">
+                                                        <div class="progress-bar plastic-bar" style="width: {{ (c.plastic_trash / c.plastic_original * 100) if c.plastic_original > 0 else 0 }}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                        {% else %}
+                            <div class="empty-state-enhanced">
+                                <div class="empty-icon">🏘️</div>
+                                <h4>暂无社区数据</h4>
+                                <p class="empty-message">还没有添加任何社区，请先添加社区</p>
+                                {% if current_user.has_role('Admin') or current_user.has_role('Root') %}
+                                <a href="{{ url_for('community_add') }}" class="btn-empty">
+                                    <i class="glyphicon glyphicon-plus"></i> 添加社区
+                                </a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改社区名称模态框 -->
+<div class="modal fade" id="editNameModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title">修改社区名称</h4>
+            </div>
+            <div class="modal-body">
+                <form id="editNameForm" method="post" action="">
+                    <div class="form-group">
+                        <label>社区名称</label>
+                        <input type="text" class="form-control" id="newCommunityName" name="name" required minlength="2" maxlength="50">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-info" id="saveNameBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 6类垃圾图标颜色 */
+.biodegradable-icon { color: #43e97b; }
+.cardboard-icon { color: #f39c12; }
+.glass-icon { color: #3498db; }
+.metal-icon { color: #95a5a6; }
+.paper-icon { color: #f1c40f; }
+.plastic-icon { color: #9b59b6; }
+
+/* 6类垃圾进度条颜色 */
+.biodegradable-bar { background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%); }
+.cardboard-bar { background: linear-gradient(90deg, #f39c12 0%, #f1c40f 100%); }
+.glass-bar { background: linear-gradient(90deg, #3498db 0%, #5dade2 100%); }
+.metal-bar { background: linear-gradient(90deg, #95a5a6 0%, #bdc3c7 100%); }
+.paper-bar { background: linear-gradient(90deg, #f1c40f 0%, #f4d03f 100%); }
+.plastic-bar { background: linear-gradient(90deg, #9b59b6 0%, #af7ac5 100%); }
+</style>
+
+<script>
+let currentEditId = null;
+
+function editCommunityName(communityId) {
+    currentEditId = communityId;
+    const currentName = document.getElementById(`name-text-${communityId}`).textContent.trim();
+    document.getElementById('newCommunityName').value = currentName;
+    $('#editNameModal').modal('show');
+}
+
+function confirmDelete(communityName) {
+    return confirm(`确定要删除社区 "${communityName}" 吗？\n删除后不可恢复！`);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 为表格行添加数据标签
+    const tables = document.querySelectorAll('.admin-table');
+    tables.forEach(table => {
+        const headers = [];
+        const headerCells = table.querySelectorAll('thead th');
+        headerCells.forEach(cell => {
+            const text = cell.textContent.replace(/[🍂📦🥃🔩📄🧴]/g, '').trim();
+            headers.push(text);
+        });
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            cells.forEach((cell, index) => {
+                if (headers[index]) cell.setAttribute('data-label', headers[index]);
+            });
+        });
+    });
+
+    // 容量预警
+    const progressBars = document.querySelectorAll('.progress-bar');
+    progressBars.forEach(bar => {
+        const width = parseFloat(bar.style.width);
+        if (width >= 90) bar.style.background = 'linear-gradient(90deg, #f5576c 0%, #f093fb 100%)';
+    });
+
+    // 保存名称修改
+    document.getElementById('saveNameBtn').addEventListener('click', function() {
+        const newName = document.getElementById('newCommunityName').value.trim();
+        if (!newName) { alert('请输入社区名称'); return; }
+        if (newName.length < 2 || newName.length > 50) { alert('社区名称长度必须在2-50个字符之间'); return; }
+
+        const btn = this;
+        btn.innerHTML = '<span class="loading"></span> 保存中...';
+        btn.disabled = true;
+
+        fetch(`/community/rename/${currentEditId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: newName })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById(`name-text-${currentEditId}`).textContent = newName;
+                $('#editNameModal').modal('hide');
+                showMessage('社区名称修改成功', 'success');
+            } else alert(data.error || '修改失败');
+        })
+        .catch(error => alert('网络错误，请重试'))
+        .finally(() => { btn.innerHTML = '保存'; btn.disabled = false; });
+    });
+
+    $('#editNameModal').on('hidden.bs.modal', function() {
+        document.getElementById('newCommunityName').value = '';
+        currentEditId = null;
+    });
+});
+
+function showMessage(message, type) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'copy-success';
+    msgDiv.textContent = message;
+    document.body.appendChild(msgDiv);
+    setTimeout(() => msgDiv.remove(), 2000);
+}
+</script>
+{% endblock %}

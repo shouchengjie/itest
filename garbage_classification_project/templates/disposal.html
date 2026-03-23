@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">垃圾投放</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">垃圾投放</h4>
+                        <p class="category">将识别的6类垃圾投放到指定社区</p>
+                    </div>
+                    <div class="content">
+                        <form method="POST" action="{{ url_for('disposal_trash') }}" id="disposalForm">
+                            <!-- 隐藏字段 - 存储识别结果ID -->
+                            <input type="hidden" name="linshi_id" value="{{ linshi_id }}">
+
+                            <!-- 识别结果图片 -->
+                            <div class="row">
+                                <div class="col-md-8 col-md-offset-2">
+                                    <div class="image-container">
+                                        {% if image_path %}
+                                            <img src="{{ image_path }}" alt="识别结果" class="result-image">
+                                        {% else %}
+                                            <img src="{{ url_for('static', filename='image/loading01.png') }}" alt="暂无图片" class="result-image">
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 识别结果统计卡片 - 6类垃圾 -->
+                            {% if cls_names and cls_names|length > 0 %}
+                            <div class="statistics-section">
+                                <h5 class="section-title">
+                                    <i class="glyphicon glyphicon-stats"></i>
+                                    本次投放垃圾统计
+                                </h5>
+                                <div class="row">
+                                    {% set categories = {'可降解': 0, '纸板': 0, '玻璃': 0, '金属': 0, '纸张': 0, '塑料': 0} %}
+                                    {% for i in range(cls_names|length) %}
+                                        {% set _ = categories.update({cls_names[i]: categories[cls_names[i]] + cls_num[i]}) %}
+                                    {% endfor %}
+
+                                    {% for key, value in categories.items() %}
+                                        {% if value > 0 %}
+                                        <div class="col-md-2 col-sm-4">
+                                            <div class="stat-card
+                                                {% if key == '可降解' %}stat-biodegradable
+                                                {% elif key == '纸板' %}stat-cardboard
+                                                {% elif key == '玻璃' %}stat-glass
+                                                {% elif key == '金属' %}stat-metal
+                                                {% elif key == '纸张' %}stat-paper
+                                                {% elif key == '塑料' %}stat-plastic
+                                                {% endif %}">
+                                                <div class="stat-icon">
+                                                    {% if key == '可降解' %}🍂
+                                                    {% elif key == '纸板' %}📦
+                                                    {% elif key == '玻璃' %}🥃
+                                                    {% elif key == '金属' %}🔩
+                                                    {% elif key == '纸张' %}📄
+                                                    {% elif key == '塑料' %}🧴
+                                                    {% endif %}
+                                                </div>
+                                                <div class="stat-content">
+                                                    <div class="stat-label">{{ key }}</div>
+                                                    <div class="stat-value">{{ value }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <div class="total-items" style="text-align: center; margin-top: 15px;">
+                                    <strong>总计: {{ cls_names|length }} 件垃圾</strong>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- 社区选择 -->
+                            <div class="selection-section">
+                                <h5 class="section-title">
+                                    <i class="glyphicon glyphicon-map-marker"></i>
+                                    选择投放社区
+                                </h5>
+                                <div class="row">
+                                    <div class="col-md-8 col-md-offset-2">
+                                        <div class="form-group">
+                                            <label class="control-label">请选择要投放的社区</label>
+                                            {% if communities and communities|length > 0 %}
+                                            <select class="form-control" name="community" id="communitySelect" required>
+                                                <option value="" disabled selected>-- 请选择社区 --</option>
+                                                {% for community in communities %}
+                                                    {% set total_original = community.biodegradable_original + community.cardboard_original + community.glass_original + community.metal_original + community.paper_original + community.plastic_original %}
+                                                    {% set total_current = community.biodegradable_trash + community.cardboard_trash + community.glass_trash + community.metal_trash + community.paper_trash + community.plastic_trash %}
+                                                    {% set remaining = total_original - total_current %}
+                                                    <option value="{{ community.id }}" data-remaining="{{ remaining }}">
+                                                        {{ community.community }} (剩余容量: {{ remaining }}/{{ total_original }})
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                            {% else %}
+                                            <div class="alert alert-warning">
+                                                <i class="glyphicon glyphicon-info-sign"></i>
+                                                暂无社区，请联系管理员添加社区
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 投放信息确认 -->
+                            <div class="confirmation-section">
+                                <h5 class="section-title">
+                                    <i class="glyphicon glyphicon-check"></i>
+                                    投放确认
+                                </h5>
+                                <div class="info-card">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="info-item">
+                                                <span class="info-label">投放时间：</span>
+                                                <span class="info-value" id="currentTime"></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-item">
+                                                <span class="info-label">预计获得积分：</span>
+                                                <span class="info-value highlight" id="expectedPoints">0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="disposal-actions">
+                                {% if communities and communities|length > 0 and cls_names and cls_names|length > 0 %}
+                                <button type="submit" class="btn btn-info btn-fill" id="submitBtn">
+                                    <i class="glyphicon glyphicon-ok"></i> 确认投放
+                                </button>
+                                <a href="{{ url_for('Trash_detect') }}" class="btn btn-default btn-fill">
+                                    <i class="glyphicon glyphicon-remove"></i> 取消
+                                </a>
+                                {% else %}
+                                <a href="{{ url_for('Trash_detect') }}" class="btn btn-warning btn-fill">
+                                    <i class="glyphicon glyphicon-arrow-left"></i> 返回识别
+                                </a>
+                                {% endif %}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const communitySelect = document.getElementById('communitySelect');
+    const submitBtn = document.getElementById('submitBtn');
+    const currentTime = document.getElementById('currentTime');
+    const expectedPoints = document.getElementById('expectedPoints');
+
+    // 计算预计积分
+    {% if cls_names %}
+        let totalItems = {{ cls_names|length }};
+        const points = totalItems * 10;
+        if (expectedPoints) {
+            expectedPoints.textContent = points;
+        }
+    {% endif %}
+
+    // 更新当前时间
+    function updateCurrentTime() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        if (currentTime) {
+            currentTime.textContent = `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+        }
+    }
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 1000);
+
+    // 表单提交确认
+    const form = document.getElementById('disposalForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (communitySelect && !communitySelect.value) {
+                e.preventDefault();
+                alert('请选择投放社区');
+                return;
+            }
+
+            if (!confirm('确定要投放这些垃圾吗？')) {
+                e.preventDefault();
+                return;
+            }
+
+            if (submitBtn) {
+                submitBtn.innerHTML = '投放中...';
+                submitBtn.disabled = true;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

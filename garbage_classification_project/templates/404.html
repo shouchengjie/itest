@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">页面未找到</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card error-card">
+                    <div class="header text-center">
+                        <div class="error-icon float">🔍</div>
+                        <h1 class="error-code">404</h1>
+                        <h4 class="error-title">页面未找到</h4>
+                        <p class="error-message">{{ error|default('抱歉，您访问的页面不存在或已被移除') }}</p>
+                    </div>
+                    <div class="content text-center">
+                        <div class="error-actions">
+                            <a href="{{ url_for('index') }}" class="btn btn-info btn-fill">
+                                <i class="glyphicon glyphicon-home"></i> 返回首页
+                            </a>
+                            <a href="javascript:history.back()" class="btn btn-default btn-fill">
+                                <i class="glyphicon glyphicon-arrow-left"></i> 返回上一页
+                            </a>
+                        </div>
+                        <div class="error-tips">
+                            <h5>您可能遇到了以下情况：</h5>
+                            <ul>
+                                <li>输入的网址有误</li>
+                                <li>页面已被删除或移动</li>
+                                <li>链接已失效</li>
+                                <li>权限不足无法访问</li>
+                            </ul>
+                        </div>
+                        <div class="suggestion">
+                            <p>💡 建议您：</p>
+                            <p class="suggestion-text">返回首页重新浏览，或联系管理员获取帮助</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

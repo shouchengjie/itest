@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">修改垃圾科普信息</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">修改垃圾科普信息</h4>
+                        <p class="category">编辑垃圾分类科普知识</p>
+                    </div>
+                    <div class="content">
+                        <form id="scienceEditForm" class="science-form" method="post">
+                            <!-- 垃圾名称 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">🗑️</i> 垃圾名称
+                                </label>
+                                <input class="form-control"
+                                       id="science_name"
+                                       type="text"
+                                       name="name"
+                                       placeholder="请输入垃圾名称，如：塑料瓶、电池等"
+                                       required
+                                       minlength="2"
+                                       maxlength="50"
+                                       value="{{ request.form.name if request.form.name else popular_science.name }}">
+                                <small class="form-text text-muted">长度2-50个字符</small>
+                            </div>
+
+                            <!-- 垃圾类别 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">🏷️</i> 垃圾类别
+                                </label>
+                                <select id="science_category" class="form-control" name="classification" required>
+                                    <option value="" disabled>-- 请选择垃圾类别 --</option>
+                                    <option value="可回收垃圾" {% if request.form.classification == '可回收垃圾' or popular_science.classification == '可回收垃圾' %}selected{% endif %}>♻️ 可回收垃圾</option>
+                                    <option value="不可回收垃圾" {% if request.form.classification == '不可回收垃圾' or popular_science.classification == '不可回收垃圾' %}selected{% endif %}>🗑️ 不可回收垃圾</option>
+                                    <option value="有害垃圾" {% if request.form.classification == '有害垃圾' or popular_science.classification == '有害垃圾' %}selected{% endif %}>⚠️ 有害垃圾</option>
+                                    <option value="厨余垃圾" {% if request.form.classification == '厨余垃圾' or popular_science.classification == '厨余垃圾' %}selected{% endif %}>🍚 厨余垃圾</option>
+                                </select>
+                                <small class="form-text text-muted">选择垃圾所属的类别</small>
+                            </div>
+
+                            <!-- 垃圾科普内容 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">📝</i> 科普内容
+                                </label>
+                                <textarea class="form-control"
+                                          id="science_content"
+                                          name="introduction"
+                                          rows="8"
+                                          placeholder="请输入详细的科普内容，包括：垃圾分类方法、处理方式、环保意义等"
+                                          required
+                                          minlength="10"
+                                          maxlength="1000">{{ request.form.introduction if request.form.introduction else popular_science.introduction }}</textarea>
+                                <div class="textarea-counter">
+                                    <span id="contentLength">{{ request.form.introduction|length if request.form.introduction else popular_science.introduction|length }}</span>/1000
+                                </div>
+                            </div>
+
+                            <!-- 预览区域 -->
+                            <div class="form-group">
+                                <label class="control-label">
+                                    <i class="icon">👁️</i> 预览
+                                </label>
+                                <div class="preview-card" id="previewCard" style="display: none;">
+                                    <div class="preview-header" id="previewHeader">
+                                        <span class="preview-icon" id="previewIcon">🗑️</span>
+                                        <h5 class="preview-title" id="previewTitle">垃圾名称</h5>
+                                        <span class="preview-badge" id="previewBadge">可回收垃圾</span>
+                                    </div>
+                                    <div class="preview-body">
+                                        <p class="preview-content" id="previewContent">科普内容预览</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit" id="submitBtn">
+                                    <i class="glyphicon glyphicon-ok"></i> 保存修改
+                                </button>
+                                <a href="{{ url_for('popular_science') }}" class="btn-cancel">
+                                    <i class="glyphicon glyphicon-remove"></i> 取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('scienceEditForm');
+    const nameInput = document.getElementById('science_name');
+    const categorySelect = document.getElementById('science_category');
+    const contentTextarea = document.getElementById('science_content');
+    const submitBtn = document.getElementById('submitBtn');
+    const contentLength = document.getElementById('contentLength');
+
+    // 预览元素
+    const previewCard = document.getElementById('previewCard');
+    const previewHeader = document.getElementById('previewHeader');
+    const previewIcon = document.getElementById('previewIcon');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewBadge = document.getElementById('previewBadge');
+    const previewContent = document.getElementById('previewContent');
+
+    // 类别图标映射
+    const categoryIcons = {
+        '可回收垃圾': '♻️',
+        '不可回收垃圾': '🗑️',
+        '有害垃圾': '⚠️',
+        '厨余垃圾': '🍚'
+    };
+
+    // 实时预览
+    function updatePreview() {
+        const name = nameInput.value.trim();
+        const category = categorySelect.value;
+        const content = contentTextarea.value.trim();
+
+        if (name || category || content) {
+            previewCard.style.display = 'block';
+
+            previewTitle.textContent = name || '垃圾名称';
+
+            if (category) {
+                previewBadge.textContent = category;
+                previewIcon.textContent = categoryIcons[category] || '🗑️';
+                previewHeader.setAttribute('data-category', category);
+            } else {
+                previewBadge.textContent = '未选择';
+                previewIcon.textContent = '🗑️';
+                previewHeader.setAttribute('data-category', '');
+            }
+
+            previewContent.textContent = content || '科普内容预览';
+        } else {
+            previewCard.style.display = 'none';
+        }
+    }
+
+    nameInput.addEventListener('input', updatePreview);
+    categorySelect.addEventListener('change', updatePreview);
+    contentTextarea.addEventListener('input', updatePreview);
+
+    // 字数统计
+    contentTextarea.addEventListener('input', function() {
+        const len = this.value.length;
+        contentLength.textContent = len;
+
+        if (len > 900) {
+            contentLength.style.color = '#fa709a';
+        } else {
+            contentLength.style.color = '#999';
+        }
+
+        if (len > 1000) {
+            this.value = this.value.substring(0, 1000);
+            contentLength.textContent = '1000';
+        }
+    });
+
+    // 表单验证
+    function validateForm() {
+        const name = nameInput.value.trim();
+        const category = categorySelect.value;
+        const content = contentTextarea.value.trim();
+
+        let isValid = true;
+        let errorMessage = '';
+
+        nameInput.classList.remove('error', 'valid');
+        if (!name) {
+            errorMessage += '请输入垃圾名称\n';
+            isValid = false;
+            nameInput.classList.add('error');
+        } else if (name.length < 2) {
+            errorMessage += '垃圾名称不能少于2个字符\n';
+            isValid = false;
+            nameInput.classList.add('error');
+        } else if (name.length > 50) {
+            errorMessage += '垃圾名称不能超过50个字符\n';
+            isValid = false;
+            nameInput.classList.add('error');
+        } else {
+            nameInput.classList.add('valid');
+        }
+
+        categorySelect.classList.remove('error', 'valid');
+        if (!category) {
+            errorMessage += '请选择垃圾类别\n';
+            isValid = false;
+            categorySelect.classList.add('error');
+        } else {
+            categorySelect.classList.add('valid');
+        }
+
+        contentTextarea.classList.remove('error', 'valid');
+        if (!content) {
+            errorMessage += '请输入科普内容\n';
+            isValid = false;
+            contentTextarea.classList.add('error');
+        } else if (content.length < 10) {
+            errorMessage += '科普内容不能少于10个字符\n';
+            isValid = false;
+            contentTextarea.classList.add('error');
+        } else if (content.length > 1000) {
+            errorMessage += '科普内容不能超过1000个字符\n';
+            isValid = false;
+            contentTextarea.classList.add('error');
+        } else {
+            contentTextarea.classList.add('valid');
+        }
+
+        return { isValid, errorMessage };
+    }
+
+    // 表单提交
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const validation = validateForm();
+
+        if (!validation.isValid) {
+            alert(validation.errorMessage);
+            return;
+        }
+
+        if (confirm('确定要保存这些修改吗？')) {
+            submitBtn.innerHTML = '<span class="loading"></span> 保存中...';
+            submitBtn.disabled = true;
+            this.submit();
+        }
+    });
+
+    // 输入限制
+    nameInput.addEventListener('input', function() {
+        if (this.value.length > 50) {
+            this.value = this.value.substring(0, 50);
+        }
+    });
+
+    // 自动调整文本框高度
+    contentTextarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 300) + 'px';
+    });
+
+    // 初始化预览
+    updatePreview();
+
+    // 初始化字数统计
+    if (contentTextarea.value) {
+        contentLength.textContent = contentTextarea.value.length;
+    }
+});
+</script>
+{% endblock %}

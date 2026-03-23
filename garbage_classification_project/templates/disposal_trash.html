@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">垃圾识别投放</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">垃圾识别投放</h4>
+                        <p class="category">上传图片进行YOLOv11 6类垃圾分类识别并投放</p>
+                    </div>
+                    <div class="content">
+                        <!-- 上传区域 -->
+                        <div class="upload-container">
+                            <!-- 图片预览 -->
+                            <div class="preview-container">
+                                <img src="{{ url_for('static', filename='image/loading01.png') }}"
+                                     alt="等待上传"
+                                     id="previewImage"
+                                     class="preview-image">
+                                <div class="preview-overlay" id="previewOverlay">
+                                    <span class="overlay-text">点击更换图片</span>
+                                </div>
+                            </div>
+
+                            <!-- 上传控件 -->
+                            <div class="upload-controls">
+                                <input type="file"
+                                       name="load_img01"
+                                       id="fileInput"
+                                       class="file-input"
+                                       accept="image/jpeg, image/png, image/jpg, image/gif">
+
+                                <label for="fileInput" class="btn btn-warning btn-lg" id="selectBtn">
+                                    <i class="glyphicon glyphicon-folder-open"></i>
+                                    选择图片
+                                </label>
+
+                                <button type="button"
+                                        class="btn btn-info btn-lg"
+                                        id="detectBtn"
+                                        onclick="detect()">
+                                    <i class="glyphicon glyphicon-play"></i>
+                                    开始检测
+                                </button>
+                            </div>
+
+                            <!-- 文件信息 -->
+                            <div class="file-info" id="fileInfo">
+                                <i class="glyphicon glyphicon-info-sign"></i>
+                                支持 JPG、PNG、GIF 格式，文件大小不超过10MB
+                            </div>
+
+                            <!-- 进度条 -->
+                            <div class="progress-container" id="progressContainer" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress-bar progress-bar-striped active"
+                                         id="progressBar"
+                                         role="progressbar"
+                                         style="width: 0%">
+                                        <span id="progressText">0%</span>
+                                    </div>
+                                </div>
+                                <p class="progress-message" id="progressMessage">正在处理中...</p>
+                            </div>
+
+                            <!-- 提示信息 -->
+                            <div class="alert alert-info" id="infoAlert" style="display: none;">
+                                <button type="button" class="close" onclick="this.parentElement.style.display='none'">&times;</button>
+                                <span id="infoMessage"></span>
+                            </div>
+                        </div>
+
+                        <!-- 使用说明 -->
+                        <div class="instructions">
+                            <h5>使用说明</h5>
+                            <ul>
+                                <li><i class="glyphicon glyphicon-check"></i> 点击"选择图片"上传需要识别的垃圾图片</li>
+                                <li><i class="glyphicon glyphicon-check"></i> 支持单张图片识别，建议图片清晰</li>
+                                <li><i class="glyphicon glyphicon-check"></i> 点击"开始检测"进行YOLOv11垃圾分类识别</li>
+                                <li><i class="glyphicon glyphicon-check"></i> 识别完成后可前往社区进行投放</li>
+                                <li><i class="glyphicon glyphicon-check"></i> 支持6类垃圾：可降解、纸板、玻璃、金属、纸张、塑料</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 全局函数，供按钮调用
+function detect() {
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        showMessage('请先选择图片', 'warning');
+        return;
+    }
+
+    // 检查文件大小（限制10MB）
+    if (file.size > 10 * 1024 * 1024) {
+        showMessage('图片大小不能超过10MB', 'danger');
+        return;
+    }
+
+    // 检查文件类型
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+        showMessage('请选择正确的图片格式（JPG、PNG、GIF）', 'danger');
+        return;
+    }
+
+    // 显示进度条
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const progressMessage = document.getElementById('progressMessage');
+
+    progressContainer.style.display = 'block';
+    progressBar.style.width = '0%';
+    progressText.textContent = '0%';
+    progressMessage.textContent = '正在准备上传...';
+
+    // 模拟进度
+    let progress = 0;
+    const interval = setInterval(() => {
+        progress += 10;
+        if (progress <= 90) {
+            progressBar.style.width = progress + '%';
+            progressText.textContent = progress + '%';
+
+            if (progress === 30) {
+                progressMessage.textContent = '正在上传图片...';
+            } else if (progress === 60) {
+                progressMessage.textContent = '正在识别垃圾...';
+            }
+        }
+    }, 200);
+
+    // 创建FormData
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // 发送AJAX请求
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.addEventListener('progress', function(e) {
+        if (e.lengthComputable) {
+            const percentComplete = Math.round((e.loaded / e.total) * 100);
+            progressBar.style.width = percentComplete + '%';
+            progressText.textContent = percentComplete + '%';
+            progressMessage.textContent = '正在上传图片...';
+        }
+    });
+
+    xhr.addEventListener('load', function() {
+        clearInterval(interval);
+
+        if (xhr.status === 200) {
+            progressBar.style.width = '100%';
+            progressText.textContent = '100%';
+            progressMessage.textContent = '识别完成！正在跳转...';
+
+            setTimeout(() => {
+                const response = JSON.parse(xhr.responseText);
+                window.location.href = response.redirect || '/detect_result?linshi_id=' + response.linshi_id;
+            }, 500);
+        } else {
+            progressContainer.style.display = 'none';
+            showMessage('识别失败，请重试', 'danger');
+        }
+    });
+
+    xhr.addEventListener('error', function() {
+        clearInterval(interval);
+        progressContainer.style.display = 'none';
+        showMessage('网络错误，请重试', 'danger');
+    });
+
+    xhr.open('POST', '/Trash_detect', true);
+    xhr.send(formData);
+}
+
+// 显示消息
+function showMessage(message, type) {
+    const alert = document.getElementById('infoAlert');
+    const messageSpan = document.getElementById('infoMessage');
+
+    alert.className = 'alert alert-' + type;
+    messageSpan.textContent = message;
+    alert.style.display = 'block';
+
+    setTimeout(() => {
+        alert.style.display = 'none';
+    }, 5000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('fileInput');
+    const previewImage = document.getElementById('previewImage');
+    const uploadContainer = document.querySelector('.upload-container');
+
+    // 文件选择预览
+    fileInput.addEventListener('change', function() {
+        const file = this.files[0];
+
+        if (file) {
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewImage.style.objectFit = 'contain';
+
+                const fileSize = (file.size / 1024 / 1024).toFixed(2);
+                document.querySelector('.file-info').innerHTML = `
+                    <i class="glyphicon glyphicon-ok-circle" style="color: #43e97b;"></i>
+                    已选择：${file.name} (${fileSize}MB)
+                `;
+            };
+
+            reader.readAsDataURL(file);
+        } else {
+            previewImage.src = "{{ url_for('static', filename='image/loading01.png') }}";
+            previewImage.style.objectFit = 'cover';
+            document.querySelector('.file-info').innerHTML = `
+                <i class="glyphicon glyphicon-info-sign"></i>
+                支持 JPG、PNG、GIF 格式，文件大小不超过10MB
+            `;
+        }
+    });
+
+    // 拖拽上传
+    uploadContainer.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+
+    uploadContainer.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+
+    uploadContainer.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileInput.dispatchEvent(new Event('change'));
+        }
+    });
+
+    // 预览区域点击触发文件选择
+    document.querySelector('.preview-container').addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    // 键盘快捷键
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'o') {
+            e.preventDefault();
+            fileInput.click();
+        }
+        if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            detect();
+        }
+    });
+
+    // 初始化提示
+    const infoAlert = document.getElementById('infoAlert');
+    if (infoAlert) {
+        setTimeout(() => {
+            infoAlert.style.display = 'none';
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}

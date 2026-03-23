@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">权限不足</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card error-card">
+                    <div class="header text-center">
+                        <div class="error-icon shake">🔒</div>
+                        <h1 class="error-code">403</h1>
+                        <h4 class="error-title">权限不足</h4>
+                        <p class="error-message">{{ error|default('抱歉，您没有权限访问此页面') }}</p>
+                    </div>
+                    <div class="content text-center">
+                        <div class="error-actions">
+                            <a href="{{ url_for('index') }}" class="btn btn-info btn-fill">
+                                <i class="glyphicon glyphicon-home"></i> 返回首页
+                            </a>
+                            <a href="{{ url_for('login') }}" class="btn btn-warning btn-fill">
+                                <i class="glyphicon glyphicon-log-in"></i> 登录其他账号
+                            </a>
+                        </div>
+                        <div class="error-tips">
+                            <h5>可能原因：</h5>
+                            <ul>
+                                <li>您尚未登录</li>
+                                <li>当前账号权限不足</li>
+                                <li>需要管理员权限才能访问</li>
+                                <li>账号已被禁用</li>
+                            </ul>
+                        </div>
+                        <div class="suggestion">
+                            <p>💡 建议您：</p>
+                            <p class="suggestion-text">请先登录，或联系管理员开通权限</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

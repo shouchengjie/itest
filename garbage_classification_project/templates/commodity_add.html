@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">添加商品</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">添加商品</h4>
+                        <p class="category">填写商品信息</p>
+                    </div>
+                    <div class="content">
+                        <form id="commodityForm" class="commodity-form" method="post">
+                            <!-- 商品名称 -->
+                            <div class="form-group">
+                                <label>商品名称</label>
+                                <input class="form-control"
+                                       id="commodity_name"
+                                       type="text"
+                                       name="commodity"
+                                       placeholder="请输入商品名称"
+                                       required>
+                            </div>
+
+                            <!-- 可兑换数量 -->
+                            <div class="form-group">
+                                <label>可兑换数量</label>
+                                <input class="form-control"
+                                       id="commodity_number"
+                                       type="number"
+                                       name="number"
+                                       placeholder="请输入库存数量"
+                                       min="1"
+                                       required>
+                            </div>
+
+                            <!-- 兑换所需积分 -->
+                            <div class="form-group">
+                                <label>兑换所需积分</label>
+                                <input class="form-control"
+                                       id="commodity_integral"
+                                       type="number"
+                                       name="integral"
+                                       placeholder="请输入所需积分"
+                                       min="1"
+                                       required>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit" id="submitBtn">
+                                    添加商品
+                                </button>
+                                <a href="{{ url_for('commodity') }}" class="btn-cancel">
+                                    取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('commodityForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const nameInput = document.getElementById('commodity_name');
+    const numberInput = document.getElementById('commodity_number');
+    const integralInput = document.getElementById('commodity_integral');
+
+    // 显示消息函数
+    function showMessage(message, type) {
+        const oldMessage = document.querySelector('.success-message, .error-message');
+        if (oldMessage) oldMessage.remove();
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = type === 'success' ? 'success-message' : 'error-message';
+        messageDiv.textContent = message;
+        messageDiv.style.display = 'block';
+
+        form.insertBefore(messageDiv, form.firstChild);
+
+        setTimeout(() => {
+            if (messageDiv.parentElement) messageDiv.remove();
+        }, 3000);
+    }
+
+    // 表单验证
+    form.addEventListener('submit', function(e) {
+        const name = nameInput.value.trim();
+        const number = numberInput.value;
+        const integral = integralInput.value;
+
+        if (!name) {
+            e.preventDefault();
+            showMessage('请输入商品名称', 'error');
+            return;
+        }
+        if (name.length < 2 || name.length > 50) {
+            e.preventDefault();
+            showMessage('商品名称长度必须在2-50个字符之间', 'error');
+            return;
+        }
+        if (!number || parseInt(number) < 1) {
+            e.preventDefault();
+            showMessage('可兑换数量必须大于0', 'error');
+            return;
+        }
+        if (!integral || parseInt(integral) < 1) {
+            e.preventDefault();
+            showMessage('兑换所需积分必须大于0', 'error');
+            return;
+        }
+
+        submitBtn.innerHTML = '<span class="loading"></span> 添加中...';
+        submitBtn.disabled = true;
+    });
+
+    // 输入框限制
+    numberInput.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        if (value < 1 || isNaN(value)) this.value = 1;
+    });
+
+    integralInput.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        if (value < 1 || isNaN(value)) this.value = 1;
+    });
+
+    nameInput.addEventListener('input', function() {
+        if (this.value.length > 50) this.value = this.value.substring(0, 50);
+    });
+});
+</script>
+{% endblock %}

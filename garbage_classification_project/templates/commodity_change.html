@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">修改商品信息</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">修改商品信息</h4>
+                        <p class="category">编辑商品 {{ commodity.commodity }}</p>
+                    </div>
+                    <div class="content">
+                        <form id="commodityEditForm" method="post">
+                            <!-- 商品名称（只读显示） -->
+                            <div class="form-group">
+                                <label>商品名称</label>
+                                <p class="form-control-static">{{ commodity.commodity }}</p>
+                            </div>
+
+                            <!-- 可兑换数量 -->
+                            <div class="form-group">
+                                <label>可兑换数量</label>
+                                <input class="form-control"
+                                       id="edit_number"
+                                       type="number"
+                                       name="number"
+                                       value="{{ commodity.number }}"
+                                       min="1"
+                                       required>
+                            </div>
+
+                            <!-- 兑换所需积分 -->
+                            <div class="form-group">
+                                <label>兑换所需积分</label>
+                                <input class="form-control"
+                                       id="edit_integral"
+                                       type="number"
+                                       name="integral"
+                                       value="{{ commodity.integral }}"
+                                       min="1"
+                                       required>
+                            </div>
+
+                            <!-- 提交按钮 -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-submit" id="submitBtn">
+                                    保存修改
+                                </button>
+                                <a href="{{ url_for('commodity') }}" class="btn-cancel">
+                                    取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('commodityEditForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const numberInput = document.getElementById('edit_number');
+    const integralInput = document.getElementById('edit_integral');
+
+    // 获取原始值
+    const originalNumber = {{ commodity.number }};
+    const originalIntegral = {{ commodity.integral }};
+
+    // 验证输入
+    function validateInputs() {
+        const number = parseInt(numberInput.value);
+        const integral = parseInt(integralInput.value);
+        let isValid = true;
+        let errorMessage = '';
+
+        if (isNaN(number) || number < 1) {
+            errorMessage += '可兑换数量必须大于0\n';
+            isValid = false;
+        }
+        if (isNaN(integral) || integral < 1) {
+            errorMessage += '兑换所需积分必须大于0\n';
+            isValid = false;
+        }
+
+        const hasChanges = (number !== originalNumber) || (integral !== originalIntegral);
+        return { isValid, errorMessage, hasChanges };
+    }
+
+    // 实时验证样式
+    function validateField(input, isValid) {
+        if (isValid) {
+            input.classList.remove('invalid');
+            input.classList.add('valid');
+        } else {
+            input.classList.remove('valid');
+            input.classList.add('invalid');
+        }
+    }
+
+    numberInput.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        let isValid = !isNaN(value) && value >= 1;
+        validateField(this, isValid);
+    });
+
+    integralInput.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        let isValid = !isNaN(value) && value >= 1;
+        validateField(this, isValid);
+    });
+
+    // 显示消息
+    function showMessage(message, type) {
+        const oldMessage = document.querySelector('.alert');
+        if (oldMessage) oldMessage.remove();
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `alert alert-${type}`;
+        messageDiv.textContent = message;
+        document.body.appendChild(messageDiv);
+
+        setTimeout(() => {
+            if (messageDiv.parentElement) messageDiv.remove();
+        }, 3000);
+    }
+
+    // 表单提交
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const validation = validateInputs();
+
+        if (!validation.isValid) {
+            showMessage(validation.errorMessage, 'danger');
+            return;
+        }
+
+        if (!validation.hasChanges) {
+            if (!confirm('没有检测到任何修改，确定要提交吗？')) {
+                return;
+            }
+        }
+
+        if (confirm('确定要保存这些修改吗？')) {
+            submitBtn.innerHTML = '<span class="loading"></span> 保存中...';
+            submitBtn.disabled = true;
+            this.submit();
+        }
+    });
+
+    // 离开页面警告
+    let formChanged = false;
+    numberInput.addEventListener('change', () => formChanged = true);
+    integralInput.addEventListener('change', () => formChanged = true);
+
+    window.addEventListener('beforeunload', function(e) {
+        if (formChanged) {
+            const validation = validateInputs();
+            if (validation.hasChanges) {
+                e.preventDefault();
+                e.returnValue = '您有未保存的修改，确定要离开吗？';
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

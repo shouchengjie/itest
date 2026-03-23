@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+</body>
+</html>{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">请求方法错误</a>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <div class="card error-card">
+                    <div class="header text-center">
+                        <div class="error-icon shake">🔄</div>
+                        <h1 class="error-code">405</h1>
+                        <h4 class="error-title">请求方法错误</h4>
+                        <p class="error-message">{{ error|default('不支持的请求方法') }}</p>
+                    </div>
+                    <div class="content text-center">
+                        <div class="error-actions">
+                            <a href="{{ url_for('index') }}" class="btn btn-info btn-fill">
+                                <i class="glyphicon glyphicon-home"></i> 返回首页
+                            </a>
+                            <a href="javascript:history.back()" class="btn btn-default btn-fill">
+                                <i class="glyphicon glyphicon-arrow-left"></i> 返回上一页
+                            </a>
+                        </div>
+                        <div class="error-tips">
+                            <h5>可能原因：</h5>
+                            <ul>
+                                <li>使用了错误的请求方式（GET/POST）</li>
+                                <li>链接已过期</li>
+                                <li>表单提交方式不正确</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

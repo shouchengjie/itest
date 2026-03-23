@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    <a class="navbar-brand" href="#">旧物回收</a>
+{% endblock %}
+
+{% block write %}
+    {% if current_user.has_role('User') %}
+    <li>
+        <a href="{{ url_for('recycling_add') }}" class="btn btn-simple btn-danger btn-icon remove">
+            <i class="glyphicon glyphicon-plus"></i> 添加旧物
+        </a>
+    </li>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="header">
+                        <h4 class="title">旧物回收</h4>
+                        <p class="category">
+                            {% if current_user.has_role('Root') or current_user.has_role('Admin') %}
+                                管理用户提交的旧物回收请求
+                            {% else %}
+                                查看和管理您的旧物回收记录
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="content">
+                        {% if recyclings and recyclings|length > 0 %}
+
+                            <!-- 管理员/回收员视图 -->
+                            {% if current_user.has_role('Root') or current_user.has_role('Admin') %}
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead>
+                                            费
+                                                <th>用户名</th>
+                                                <th>旧物名称</th>
+                                                <th>旧物图片</th>
+                                                <th>类别</th>
+                                                <th>状态</th>
+                                                <th>操作</th>
+                                            </thead>
+                                        <tbody>
+                                            {% for recycling in recyclings %}
+                                            <tr id="recycling-row-{{ recycling.id }}">
+                                                <td>{{ recycling.username }}</td>
+                                                <td><strong>{{ recycling.name }}</strong> </td>
+                                                <td>
+                                                    <div class="image-preview" onclick="showImageModal('{{ recycling.image_path }}', '{{ recycling.name }}')">
+                                                        <img src="{{ url_for('static', filename='image/recycling/' + recycling.image_path) }}"
+                                                             alt="{{ recycling.name }}"
+                                                             class="table-image"
+                                                             onerror="this.src='{{ url_for('static', filename='image/loading01.png') }}'">
+                                                        <div class="image-overlay">
+                                                            <i class="glyphicon glyphicon-zoom-in"></i>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="category-badge">{{ recycling.classification }}</span>
+                                                </td>
+                                                <td>
+                                                    {% if recycling.recycling == 0 %}
+                                                        <span class="status-badge status-pending">待回收</span>
+                                                    {% else %}
+                                                        <span class="status-badge status-completed">已回收</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="actions">
+                                                    {% if recycling.recycling == 0 %}
+                                                        <button class="btn btn-info btn-sm recycle-btn"
+                                                                data-id="{{ recycling.id }}"
+                                                                data-name="{{ recycling.name }}"
+                                                                data-username="{{ recycling.username }}">
+                                                            <i class="glyphicon glyphicon-refresh"></i> 回收
+                                                        </button>
+                                                    {% else %}
+                                                        <span class="text-muted">已完成</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            <!-- 普通用户视图 -->
+                            {% else %}
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>旧物名称</th>
+                                                <th>旧物图片</th>
+                                                <th>类别</th>
+                                                <th>回收验证码</th>
+                                                <th>状态</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for recycling in recyclings %}
+                                            <tr id="user-recycling-{{ recycling.id }}">
+                                                <td><strong>{{ recycling.name }}</strong></td>
+                                                <td>
+                                                    <div class="image-preview" onclick="showImageModal('{{ recycling.image_path }}', '{{ recycling.name }}')">
+                                                        <img src="{{ url_for('static', filename='image/recycling/' + recycling.image_path) }}"
+                                                             alt="{{ recycling.name }}"
+                                                             class="table-image"
+                                                             onerror="this.src='{{ url_for('static', filename='image/loading01.png') }}'">
+                                                        <div class="image-overlay">
+                                                            <i class="glyphicon glyphicon-zoom-in"></i>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="category-badge">{{ recycling.classification }}</span>
+                                                </td>
+                                                <td>
+                                                    <div class="code-display" onclick="copyCode('{{ recycling.pickup_code }}')" title="点击复制验证码">
+                                                        <span class="pickup-code">{{ recycling.pickup_code }}</span>
+                                                        <i class="glyphicon glyphicon-copy copy-icon"></i>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {% if recycling.recycling == 0 %}
+                                                        <span class="status-badge status-pending">待回收</span>
+                                                    {% else %}
+                                                        <span class="status-badge status-completed">已回收</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="actions">
+                                                    {% if recycling.recycling == 0 %}
+                                                        <form method="post"
+                                                              action="{{ url_for('recycling_del', id=recycling.id) }}"
+                                                              style="display: inline-block;"
+                                                              onsubmit="return confirmDelete('{{ recycling.name }}');">
+                                                            <button type="submit" class="btn btn-danger btn-sm">
+                                                                <i class="glyphicon glyphicon-trash"></i> 删除
+                                                            </button>
+                                                        </form>
+                                                    {% else %}
+                                                        <span class="text-muted">已完成</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% endif %}
+
+                        {% else %}
+                            <div class="empty-state">
+                                <div class="empty-icon">🎁</div>
+                                <h4>暂无旧物记录</h4>
+                                <p class="empty-message">
+                                    {% if current_user.has_role('Root') or current_user.has_role('Admin') %}
+                                        还没有用户提交旧物回收请求
+                                    {% else %}
+                                        您还没有添加任何旧物回收请求
+                                    {% endif %}
+                                </p>
+                                {% if current_user.has_role('User') %}
+                                <a href="{{ url_for('recycling_add') }}" class="btn btn-primary">
+                                    <i class="glyphicon glyphicon-plus"></i> 添加旧物
+                                </a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图片预览模态框 -->
+<div class="modal fade" id="imageModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="imageModalTitle">图片预览</h4>
+            </div>
+            <div class="modal-body text-center">
+                <img src="" id="modalImage" class="modal-image" alt="预览图片">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 回收确认模态框 -->
+<div class="modal fade" id="recycleModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title">确认回收</h4>
+            </div>
+            <div class="modal-body">
+                <p>请输入 <strong id="recycleItemName"></strong> 的回收验证码：</p>
+                <input type="text" id="recycleCode" class="form-control" placeholder="6位数字验证码" maxlength="6" pattern="\d*" inputmode="numeric">
+                <p class="text-muted small" style="margin-top: 10px;">
+                    <i class="glyphicon glyphicon-info-sign"></i>
+                    验证码为6位数字，请联系旧物主人获取
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-info" id="confirmRecycle">确认回收</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentRecycleId = null;
+let currentRecycleName = '';
+
+// 图片预览
+function showImageModal(imagePath, itemName) {
+    $('#imageModalTitle').text(itemName);
+    $('#modalImage').attr('src', '/static/image/recycling/' + imagePath);
+    $('#imageModal').modal('show');
+}
+
+// 复制验证码
+function copyCode(code) {
+    navigator.clipboard.writeText(code).then(function() {
+        showMessage('验证码已复制到剪贴板', 'success');
+    }, function() {
+        const textarea = document.createElement('textarea');
+        textarea.value = code;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showMessage('验证码已复制到剪贴板', 'success');
+    });
+}
+
+// 显示消息
+function showMessage(message, type) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'copy-success';
+    msgDiv.textContent = message;
+    document.body.appendChild(msgDiv);
+
+    setTimeout(() => {
+        msgDiv.remove();
+    }, 2000);
+}
+
+// 确认删除
+function confirmDelete(itemName) {
+    return confirm(`确定要删除旧物 "${itemName}" 吗？`);
+}
+
+// 为表格行添加数据标签
+function addDataLabels() {
+    const tables = document.querySelectorAll('.table');
+    tables.forEach(table => {
+        const headers = [];
+        const headerCells = table.querySelectorAll('thead th');
+        headerCells.forEach(cell => {
+            headers.push(cell.textContent.trim());
+        });
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            cells.forEach((cell, index) => {
+                if (headers[index]) {
+                    cell.setAttribute('data-label', headers[index]);
+                }
+            });
+        });
+    });
+}
+
+$(document).ready(function() {
+    addDataLabels();
+
+    // 回收按钮点击事件
+    $('.recycle-btn').click(function() {
+        currentRecycleId = $(this).data('id');
+        currentRecycleName = $(this).data('name');
+        $('#recycleItemName').text(currentRecycleName);
+        $('#recycleModal').modal('show');
+    });
+
+    // 确认回收
+    $('#confirmRecycle').click(function() {
+        const code = $('#recycleCode').val().trim();
+
+        if (!code) {
+            alert('请输入回收验证码');
+            return;
+        }
+
+        if (!/^\d{6}$/.test(code)) {
+            alert('验证码必须是6位数字');
+            return;
+        }
+
+        const btn = $(this);
+        btn.html('<span class="loading"></span> 处理中...').prop('disabled', true);
+
+        $.ajax({
+            url: '/recycling_huishou',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                id: currentRecycleId,
+                quantity: parseInt(code)
+            }),
+            success: function(response) {
+                $('#recycleModal').modal('hide');
+                showMessage('回收成功！', 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            },
+            error: function(xhr) {
+                if (xhr.status === 400) {
+                    alert('回收验证码错误');
+                } else {
+                    alert('提交失败，请重试');
+                }
+                btn.html('确认回收').prop('disabled', false);
+            },
+            complete: function() {
+                $('#recycleCode').val('');
+            }
+        });
+    });
+
+    // 模态框关闭时清空输入
+    $('#recycleModal').on('hidden.bs.modal', function() {
+        $('#recycleCode').val('');
+        currentRecycleId = null;
+        currentRecycleName = '';
+    });
+
+    // 限制验证码输入只能为数字
+    $('#recycleCode').on('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+});
+</script>
+{% endblock %}
